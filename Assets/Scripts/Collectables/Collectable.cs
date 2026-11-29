@@ -18,9 +18,13 @@ namespace Collectables
         private SpriteRenderer[] tinted;
         private Color[] baseColors;
         private bool collected;
+        private bool pooled;
         
         public CollectDefinition Definition => definition;
         public bool IsCollected => collected;
+
+        /// True when this comes back by itself after being collected (see CollectDefinition.RespawnDelay).
+        public bool Respawns => !pooled && definition != null && definition.RespawnDelay > 0f;
         public event Action<Collectable> Collected;
 
         private void Reset() => spriteRenderer = GetComponentInChildren<SpriteRenderer>();
@@ -33,6 +37,7 @@ namespace Collectables
         public void Initialize(CollectDefinition newDefinition)
         {
             definition = newDefinition;
+            pooled = true;
             ApplyVisuals();
         }
         private void ApplyVisuals()
@@ -48,6 +53,12 @@ namespace Collectables
             var sprite = definition != null ? definition.Sprite : null;
             spriteRenderer.sprite = sprite != null ? sprite : defaultSprite;
         }
+        private System.Collections.IEnumerator RespawnAfter(float seconds)
+        {
+            yield return new WaitForSeconds(seconds);
+            if (this != null) gameObject.SetActive(true);
+        }
+
         private void OnTriggerEnter2D(Collider2D other)
         {
             if (collected || definition == null) return;
@@ -58,6 +69,8 @@ namespace Collectables
 
             collected = true;
             gameObject.SetActive(false); 
+            // This object is now inactive and can't run the timer itself, so the collector runs it.
+            if (Respawns) collector.StartCoroutine(RespawnAfter(definition.RespawnDelay));
             collector.NotifyCollected(definition, this);
             Collected?.Invoke(this);
             onCollected.Invoke();

@@ -18,6 +18,10 @@ namespace Collectables
         public Color Tint => tint;
         public string PickupText => pickupMessage;
         
+        /// Seconds after pickup before a collectable placed in the scene comes back. 0 or less = never.
+        /// Collectables made by a CollectableSpawner ignore this and use the spawner's own respawn.
+        public virtual float RespawnDelay => 0f;
+
         public abstract bool TryApply(Collector collector);
 
         public virtual bool TryApply(Collector collector, Collectable source) => TryApply(collector);
