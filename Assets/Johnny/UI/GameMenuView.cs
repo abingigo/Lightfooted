@@ -239,6 +239,7 @@ namespace LightPlatformer.UI
 
             Text(panel, "Personal times are stored on this device.", 14, Muted, 0, -196, 728, 24);
             errorText = Text(panel, "", 14, new Color32(255, 180, 168, 255), 0, -226, 728, 28);
+            panel.gameObject.AddComponent<VictoryConfetti>();
         }
 
         static void ScoreStat(Transform parent, string label, string value, float width, int index)

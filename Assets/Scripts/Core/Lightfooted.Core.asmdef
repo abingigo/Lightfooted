@@ -1,6 +1,8 @@
 {
   "name": "Lightfooted.Core",
   "rootNamespace": "Core",
-  "references": [],
+  "references": [
+    "UnityEngine.UI"
+  ],
   "autoReferenced": true
 }

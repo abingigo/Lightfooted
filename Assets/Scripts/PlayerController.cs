@@ -3,6 +3,8 @@ using UnityEngine;
 [RequireComponent(typeof(Rigidbody2D))]
 public class PlayerController : MonoBehaviour
 {
+    public AudioSource jumpAudio;
+    public AudioClip jumpSound;
     public float moveSpeed = 5f;
     public float acceleration = 50f;
     public float jumpForce = 8f;
@@ -167,6 +169,7 @@ public class PlayerController : MonoBehaviour
             rb.linearVelocity = v;
 
             rb.AddForce(Vector2.up * jumpForce * rb.mass, ForceMode2D.Impulse);
+            jumpAudio.PlayOneShot(jumpSound);
             jumpQueued = false;
         }
     }
