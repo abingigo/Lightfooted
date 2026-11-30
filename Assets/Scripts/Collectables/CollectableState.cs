@@ -8,7 +8,12 @@ namespace Collectables
     {
         private const string Collected = "collected";
 
-        public override string Capture() => GetComponent<Collectable>().IsCollected ? Collected : string.Empty;
+        // A collectable that respawns is saved as present, so it is back after a checkpoint retry.
+        public override string Capture()
+        {
+            var collectable = GetComponent<Collectable>();
+            return collectable.IsCollected && !collectable.Respawns ? Collected : string.Empty;
+        }
 
         public override void Restore(string data)
         {

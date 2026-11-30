@@ -3,6 +3,8 @@ using UnityEngine;
 [RequireComponent(typeof(Rigidbody2D))]
 public class PlayerController : MonoBehaviour
 {
+    public AudioSource jumpAudio;
+    public AudioClip jumpSound;
     public float moveSpeed = 5f;
     public float acceleration = 50f;
     public float jumpForce = 8f;
@@ -17,6 +19,7 @@ public class PlayerController : MonoBehaviour
     public bool IsGrounded => isGrounded;
     public bool isDashing = false;
     bool isCoolDownReady = true;
+    readonly ContactPoint2D[] dashSupportContact = new ContactPoint2D[1];
     float moveX;
     float moveY;
     bool dashReady = true;
@@ -88,7 +91,8 @@ public class PlayerController : MonoBehaviour
             return;
         }
 
-        if (isGrounded)
+        bool hasDashSupport = HasDashSupport();
+        if (hasDashSupport)
         {
             isCoolDownReady = true;
         }
@@ -107,19 +111,28 @@ public class PlayerController : MonoBehaviour
 
             Invoke(nameof(StopDash), dashDuration);
 
-            if (!isGrounded)
+            if (!hasDashSupport)
             {
                 isCoolDownReady = false;
             }
         }
     }
 
+    bool HasDashSupport()
+    {
+        var filter = new ContactFilter2D { useTriggers = false };
+        filter.SetLayerMask(groundMask);
+        float supportAngle = Physics2D.gravity.y * rb.gravityScale <= 0f ? 90f : 270f;
+        filter.SetNormalAngle(supportAngle - 45f, supportAngle + 45f);
+        return rb.GetContacts(filter, dashSupportContact) > 0;
+    }
+    
     static InputFrame ReadKeyboard() => new InputFrame
     {
         horizontal = Input.GetAxisRaw("Horizontal"),
         jumpHeld = Input.GetButton("Jump"),
         jumpPressed = Input.GetButtonDown("Jump"),
-        dashHeld = Input.GetKey(KeyCode.LeftShift)
+        dashHeld = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift)
     };
 
     void FixedUpdate()
@@ -156,6 +169,7 @@ public class PlayerController : MonoBehaviour
             rb.linearVelocity = v;
 
             rb.AddForce(Vector2.up * jumpForce * rb.mass, ForceMode2D.Impulse);
+            jumpAudio.PlayOneShot(jumpSound);
             jumpQueued = false;
         }
     }

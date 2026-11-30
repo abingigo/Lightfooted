@@ -16,6 +16,13 @@ public class Checkpoint : MonoBehaviour
     Color idleColor;
     IGameService game;
 
+    // Checkpoints already used this run. Each saves only once, and a used one can't be touched again,
+    // so the player stays on the newest. Static so it survives the scene reload a retry does.
+    static readonly System.Collections.Generic.HashSet<Vector3> used = new();
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    static void ResetUsed() => used.Clear();
+
     void Awake()
     {
         trigger = GetComponent<Collider2D>();
@@ -43,6 +50,9 @@ public class Checkpoint : MonoBehaviour
 
     void Refresh()
     {
+        // No saved checkpoint for this level means the run started over (new level, restart, finish).
+        if (game != null && !game.HasCheckpointFor(gameObject.scene.path)) used.Clear();
+
         bool active = IsActive;
         if (flagdown != null)
         {
@@ -55,7 +65,7 @@ public class Checkpoint : MonoBehaviour
                 flagRenderer.sprite = flagup;
             }
         }
-        if (trigger != null) trigger.enabled = !active;
+        if (trigger != null) trigger.enabled = !used.Contains(transform.position);
         if (glow != null) glow.color = active ? activeColor : idleColor;
     }
 
@@ -63,6 +73,8 @@ public class Checkpoint : MonoBehaviour
     {
         var body = other.attachedRigidbody != null ? other.attachedRigidbody : other.GetComponentInParent<Rigidbody2D>();
         if (body == null || !body.CompareTag("Player")) return;
-        if (game != null) game.ReportCheckpoint(transform.position);
+        if (game == null || used.Contains(transform.position)) return;
+        used.Add(transform.position);
+        if (!game.ReportCheckpoint(transform.position)) used.Remove(transform.position);
     }
 }
