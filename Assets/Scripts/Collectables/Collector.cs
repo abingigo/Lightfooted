@@ -9,7 +9,6 @@ namespace Collectables
     {
         public AudioSource coinAudio;
         public AudioClip coinSound;
-
         public event Action<CollectDefinition, Collectable> Collected;
         internal void NotifyCollected(CollectDefinition definition, Collectable source)
         {
