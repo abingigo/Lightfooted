@@ -1031,15 +1031,15 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 1201326513547190208, guid: 9845b7b9a192840a1a17173869bc850f, type: 3}
       propertyPath: m_LocalScale.x
-      value: 14.784045
+      value: 15
       objectReference: {fileID: 0}
     - target: {fileID: 1201326513547190208, guid: 9845b7b9a192840a1a17173869bc850f, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -4.425
+      value: -4.34
       objectReference: {fileID: 0}
     - target: {fileID: 1201326513547190208, guid: 9845b7b9a192840a1a17173869bc850f, type: 3}
       propertyPath: m_LocalPosition.y
-      value: -19.93
+      value: -19.883
       objectReference: {fileID: 0}
     - target: {fileID: 1201326513547190208, guid: 9845b7b9a192840a1a17173869bc850f, type: 3}
       propertyPath: m_LocalPosition.z
@@ -2940,7 +2940,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 6294017385209316002, guid: e3b6c50f7a2d4c19b84e6f0d2a91c7b5, type: 3}
       propertyPath: m_LocalPosition.y
-      value: -7.32
+      value: -7.23
       objectReference: {fileID: 0}
     - target: {fileID: 6294017385209316002, guid: e3b6c50f7a2d4c19b84e6f0d2a91c7b5, type: 3}
       propertyPath: m_LocalPosition.z
@@ -3952,7 +3952,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5718203946615203002, guid: 9d4e7a1c63b84f2a8e05b7c3f19a6d28, type: 3}
       propertyPath: m_LocalScale.y
-      value: 11.648242
+      value: 11.76
       objectReference: {fileID: 0}
     - target: {fileID: 5718203946615203002, guid: 9d4e7a1c63b84f2a8e05b7c3f19a6d28, type: 3}
       propertyPath: m_LocalPosition.x
@@ -3960,7 +3960,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5718203946615203002, guid: 9d4e7a1c63b84f2a8e05b7c3f19a6d28, type: 3}
       propertyPath: m_LocalPosition.y
-      value: -13.68
+      value: -13.71
       objectReference: {fileID: 0}
     - target: {fileID: 5718203946615203002, guid: 9d4e7a1c63b84f2a8e05b7c3f19a6d28, type: 3}
       propertyPath: m_LocalPosition.z
