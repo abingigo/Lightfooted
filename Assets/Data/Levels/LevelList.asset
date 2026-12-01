@@ -56,5 +56,5 @@ MonoBehaviour:
       path: Assets/Scenes/Level 5.unity
     title: Level 5
     description: Float your way through this level
-    coinTotal: 0
+    coinTotal: 1
     coinsToUnlock: 0
