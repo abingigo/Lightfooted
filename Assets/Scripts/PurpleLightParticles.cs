@@ -6,10 +6,12 @@ public class PurpleLightParticles : MonoBehaviour
     Collider2D lightBox;
     ParticleSystem.Particle[] dots;
     float spawnTime;
+    int ground;
     void Start()
     {
         ps = GetComponent<ParticleSystem>();
         lightBox = GetComponentInParent<Collider2D>();
+        ground = LayerMask.GetMask("Ground");
 
         var main = ps.main;
         main.simulationSpace = ParticleSystemSimulationSpace.World;
@@ -34,7 +36,7 @@ public class PurpleLightParticles : MonoBehaviour
 
         for (int i = 0; i < dotCount; i++)
         {
-            if (!lightBox.OverlapPoint(dots[i].position))
+            if (!InOpenLight(dots[i].position))
             {
                 dots[i].remainingLifetime = -1f;
             }
@@ -60,7 +62,7 @@ public class PurpleLightParticles : MonoBehaviour
             float y = Random.Range(box.min.y, box.max.y);
             Vector3 pos = new Vector3(x, y, transform.position.z);
 
-            if (lightBox.OverlapPoint(pos))
+            if (InOpenLight(pos))
             {
                 var dot = new ParticleSystem.EmitParams();
                 dot.position = pos;
@@ -69,4 +71,6 @@ public class PurpleLightParticles : MonoBehaviour
             }
         }
     }
+
+    bool InOpenLight(Vector2 point) => lightBox.OverlapPoint(point) && !Physics2D.OverlapPoint(point, ground);
 }

@@ -15,6 +15,21 @@ namespace Collectables
             public List<string> newFinds;
         }
 
+        [Serializable]
+        private struct SavedLevel
+        {
+            public string scene;
+            public List<string> ids;
+        }
+
+        [Serializable]
+        private struct Saved
+        {
+            public List<SavedLevel> levels;
+        }
+
+        private const string SaveKey = "Lightfooted.ChallengeCoins.v1";
+
         private readonly Dictionary<string, HashSet<string>> found = new();
         private readonly HashSet<string> collected = new();
         private readonly HashSet<string> newFinds = new();
@@ -38,7 +53,23 @@ namespace Collectables
 
         public int CollectedInLevel => collected.Count;
 
+        public int TotalFound
+        {
+            get
+            {
+                int total = 0;
+                foreach (var ids in found.Values) total += ids.Count;
+                return total;
+            }
+        }
+
         private Scene CurrentLevel => game != null ? game.CurrentLevel : SceneManager.GetActiveScene();
+
+        protected override void Awake()
+        {
+            base.Awake();
+            Load();
+        }
 
         protected override void Start()
         {
@@ -105,7 +136,27 @@ namespace Collectables
             if (!found.TryGetValue(path, out var ids)) found[path] = ids = new HashSet<string>();
             ids.UnionWith(newFinds);
             newFinds.Clear();
+            Save();
             ProgressChanged?.Invoke();
+        }
+
+        private void Load()
+        {
+            if (!PlayerPrefs.HasKey(SaveKey)) return;
+            var saved = JsonUtility.FromJson<Saved>(PlayerPrefs.GetString(SaveKey));
+            if (saved.levels == null) return;
+            foreach (var level in saved.levels)
+                if (!string.IsNullOrEmpty(level.scene) && level.ids != null)
+                    found[level.scene] = new HashSet<string>(level.ids);
+        }
+
+        private void Save()
+        {
+            var saved = new Saved { levels = new List<SavedLevel>() };
+            foreach (var pair in found)
+                saved.levels.Add(new SavedLevel { scene = pair.Key, ids = new List<string>(pair.Value) });
+            PlayerPrefs.SetString(SaveKey, JsonUtility.ToJson(saved));
+            PlayerPrefs.Save();
         }
     }
 }

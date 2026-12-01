@@ -32,6 +32,7 @@ namespace LightPlatformer.UI
         GameObject controls;
         GameObject mainContent;
         Button focusBeforeControls;
+        string typed = "";
 
         public void Render(GameMenuController owner, IReadOnlyList<LevelEntry> levelOverride = null)
         {
@@ -51,6 +52,7 @@ namespace LightPlatformer.UI
             scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
 
             if (owner.State == MenuState.Playing) RenderHud();
+            else if (owner.State == MenuState.LevelSelect && TitleScreen.Showing) RenderTitle();
             else if (owner.State == MenuState.LevelSelect) RenderLevelSelect(levelOverride ?? LevelCatalog.ReadBuildLevels());
             else if (owner.State == MenuState.Loading) RenderLoading();
             else if (owner.State == MenuState.Victory)
@@ -60,6 +62,35 @@ namespace LightPlatformer.UI
             Canvas.ForceUpdateCanvases();
             if (owner.State == MenuState.Playing) EventSystem.current?.SetSelectedGameObject(null);
             else FocusFirst();
+        }
+
+        void RenderTitle()
+        {
+            var view = Camera.main != null ? Camera.main : FindFirstObjectByType<Camera>();
+            if (view != null)
+            {
+                var behindWorld = canvasObject.GetComponent<Canvas>();
+                behindWorld.renderMode = RenderMode.ScreenSpaceCamera;
+                behindWorld.worldCamera = view;
+                behindWorld.planeDistance = 5f;
+                behindWorld.sortingOrder = -100;
+            }
+            var title = Text(canvas, "LIGHTFOOTED", 72, Color.white, 0, 170, 900, 96);
+            title.alignment = TextAlignmentOptions.Center;
+            var subtitle = Text(canvas, "Stay in the light or fall off the platform", 22, Accent, 0, 112, 900, 36);
+            subtitle.alignment = TextAlignmentOptions.Center;
+            var prompt = Text(canvas, "Click or press Enter to play", 26, Color.white, 0, -190, 900, 40);
+            prompt.alignment = TextAlignmentOptions.Center;
+            var hint = Text(canvas, "A / D  move      Space  jump      Shift  dash", 16, Muted, 0, -250, 900, 28);
+            hint.alignment = TextAlignmentOptions.Center;
+        }
+
+        void StartFromTitle()
+        {
+            if (!TitleScreen.Showing) return;
+            TitleScreen.Dismiss();
+            EventSystem.current?.SetSelectedGameObject(null);
+            Render(controller);
         }
 
         public void RenderLevelSelect(IReadOnlyList<LevelEntry> levels)
@@ -103,7 +134,8 @@ namespace LightPlatformer.UI
             for (int i = 0; i < levels.Count; i++)
             {
                 var entry = levels[i];
-                var button = Button(content, i.ToString("00") + "    " + entry.Title, 296, levelRowHeight, 0, 0, () => SelectLevel(entry));
+                string rowLabel = i.ToString("00") + "    " + entry.Title + (LevelUnlocks.IsUnlocked(entry.ScenePath) ? "" : "   LOCKED");
+                var button = Button(content, rowLabel, 296, levelRowHeight, 0, 0, () => SelectLevel(entry));
                 button.gameObject.AddComponent<LayoutElement>().preferredHeight = levelRowHeight;
                 button.gameObject.AddComponent<MenuFocusScroll>().Scroll = scroll;
                 levelButtons.Add(button);
@@ -131,13 +163,21 @@ namespace LightPlatformer.UI
         {
             selected = entry; selectedPath = entry.ScenePath;
             levelTitle.text = entry.Title; levelDescription.text = entry.Description;
-            if (levelCoins != null) levelCoins.text = LevelCatalog.CoinSummary(entry.ScenePath);
-            playLabel.text = "Play " + entry.Title;
+            if (levelCoins != null)
+            {
+                string summary = LevelCatalog.CoinSummary(entry.ScenePath);
+                levelCoins.text = (summary.Length > 0 ? summary + "\n" : "") + "Total challenge coins: " + LevelUnlocks.TotalFound;
+            }
+            int missing = LevelUnlocks.Missing(entry.ScenePath);
+            playLabel.text = missing > 0
+                ? "Find " + missing + " more challenge coin" + (missing == 1 ? "" : "s") + " to unlock"
+                : "Play " + entry.Title;
+            playButton.interactable = missing == 0;
             for (int i = 0; i < levelButtons.Count; i++)
             {
                 var label = levelButtons[i].GetComponentInChildren<TMP_Text>();
                 bool active = levelPaths[i] == entry.ScenePath;
-                label.color = active ? Accent : Color.white;
+                label.color = active ? Accent : LevelUnlocks.IsUnlocked(levelPaths[i]) ? Color.white : Muted;
                 var colors = levelButtons[i].colors;
                 colors.normalColor = active ? new Color32(45, 78, 71, 255) : new Color32(43, 54, 67, 255);
                 levelButtons[i].colors = colors;
@@ -224,7 +264,7 @@ namespace LightPlatformer.UI
             var levels = LevelCatalog.ReadBuildLevels();
             int index = levels.FindIndex(level => level.ScenePath == path);
 
-            if (index >= 0 && index + 1 < levels.Count)
+            if (index >= 0 && index + 1 < levels.Count && LevelUnlocks.IsUnlocked(levels[index + 1].ScenePath))
             {
                 Button(panel, "Next level", 240, 44, 244, 13, () => controller.NextLevel(), true);
                 Button(panel, "Restart level", 240, 44, 244, -40, () => controller.Restart());
@@ -267,8 +307,9 @@ namespace LightPlatformer.UI
             bool paused = state == MenuState.Paused;
             bool hasSave = (paused || state == MenuState.GameOver) && CheckpointProgress.HasCheckpointForScene(SceneManager.GetActiveScene().path);
 
-            int current = LevelCatalog.ReadBuildLevels().FindIndex(entry => entry.ScenePath == SceneManager.GetActiveScene().path);
-            bool next = victory && current >= 0 && current + 1 < LevelCatalog.ReadBuildLevels().Count;
+            var buildLevels = LevelCatalog.ReadBuildLevels();
+            int current = buildLevels.FindIndex(entry => entry.ScenePath == SceneManager.GetActiveScene().path);
+            bool next = victory && current >= 0 && current + 1 < buildLevels.Count && LevelUnlocks.IsUnlocked(buildLevels[current + 1].ScenePath);
 
             var actions = new List<(string label, Action action)>();
             if (paused) actions.Add(("Resume game", controller.Resume));
@@ -349,6 +390,20 @@ namespace LightPlatformer.UI
         }
 
         public void ShowError(string message) { if (errorText != null) errorText.text = message; }
+
+        void Update()
+        {
+            if (controller == null || controller.State != MenuState.LevelSelect) return;
+            if (TitleScreen.Showing && (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter) || Input.GetMouseButtonDown(0))) { StartFromTitle(); return; }
+            if (Input.inputString.Length == 0) return;
+            typed = (typed + Input.inputString.ToUpperInvariant());
+            if (typed.Length > LevelUnlocks.SecretWord.Length) typed = typed.Substring(typed.Length - LevelUnlocks.SecretWord.Length);
+            if (typed != LevelUnlocks.SecretWord) return;
+            typed = "";
+            LevelUnlocks.UnlockAll();
+            Render(controller);
+            if (errorText != null) { errorText.color = Accent; errorText.text = "All levels unlocked"; }
+        }
 
         void FocusFirst()
         {

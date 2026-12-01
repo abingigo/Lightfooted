@@ -36,7 +36,8 @@ namespace Core
         private int resumeFrame;
 
         public GameState State { get; private set; } = GameState.Loading;
-        public bool IsGameplayActive => State == GameState.Playing && Time.frameCount > resumeFrame && !GameplayHold.Active;
+        public bool IsGameplayActive =>
+            (State == GameState.Playing && Time.frameCount > resumeFrame || State == GameState.Menu && TitleScreen.Showing) && !GameplayHold.Active;
         public Scene CurrentLevel { get; private set; }
         public LevelList Levels => levels;
 

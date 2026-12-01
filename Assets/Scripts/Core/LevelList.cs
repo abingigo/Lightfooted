@@ -20,10 +20,14 @@ namespace Core
             [Tooltip("Challenge coins in the scene. Filled in automatically when the scene is saved.")] [SerializeField]
             private int coinTotal;
 
+            [Tooltip("Challenge coins the player must have found, across all levels, to play this. 0 = always open.")]
+            [SerializeField, Min(0)] private int coinsToUnlock;
+
             public string ScenePath => scene.Path;
             public string Title => title;
             public string Description => description;
             public int CoinTotal => coinTotal;
+            public int CoinsToUnlock => coinsToUnlock;
             public bool IsPlayable => scene.IsInBuild;
         }
 
