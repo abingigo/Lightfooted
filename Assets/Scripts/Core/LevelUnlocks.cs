@@ -4,7 +4,7 @@ namespace Core
 {
     public static class LevelUnlocks
     {
-        public const string SecretWord = "LIGHTFOOT";
+        public const string SecretWord = "526";
         private const string UnlockAllKey = "Lightfooted.UnlockAll.v1";
 
         public static bool AllUnlocked => PlayerPrefs.GetInt(UnlockAllKey, 0) == 1;
