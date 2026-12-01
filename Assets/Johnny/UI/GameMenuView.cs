@@ -5,7 +5,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
- using Core;
+using Core;
 
 namespace LightPlatformer.UI
 {
@@ -15,6 +15,8 @@ namespace LightPlatformer.UI
         static readonly Color Panel = new Color32(29, 37, 47, 255);
         static readonly Color Muted = new Color32(161, 177, 193, 255);
         static readonly Color Accent = new Color32(165, 234, 203, 255);
+        static readonly Color Edge = new Color32(64, 92, 103, 255);
+        static readonly Color Gold = new Color32(248, 212, 145, 255);
         readonly List<Button> focusOrder = new List<Button>();
         readonly List<Button> levelButtons = new List<Button>();
         readonly List<string> levelPaths = new List<string>();
@@ -26,6 +28,8 @@ namespace LightPlatformer.UI
         TMP_Text levelDescription;
         TMP_Text levelCoins;
         TMP_Text playLabel;
+        TMP_Text clockText;
+        int lastClockSeconds = -1;
         Button playButton;
         LevelEntry selected;
         string selectedPath;
@@ -39,7 +43,7 @@ namespace LightPlatformer.UI
             controller = owner;
             if (canvasObject != null) { canvasObject.SetActive(false); Destroy(canvasObject); }
             focusOrder.Clear(); levelButtons.Clear(); levelPaths.Clear();
-            errorText = null; controls = null;
+            errorText = null; controls = null; clockText = null; lastClockSeconds = -1;
             canvasObject = new GameObject("Game UI", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
             canvasObject.transform.SetParent(transform, false);
             canvas = canvasObject.GetComponent<RectTransform>();
@@ -66,19 +70,18 @@ namespace LightPlatformer.UI
 
         void RenderTitle()
         {
-            var view = Camera.main != null ? Camera.main : FindFirstObjectByType<Camera>();
-            if (view != null)
-            {
-                var behindWorld = canvasObject.GetComponent<Canvas>();
-                behindWorld.renderMode = RenderMode.ScreenSpaceCamera;
-                behindWorld.worldCamera = view;
-                behindWorld.planeDistance = 5f;
-                behindWorld.sortingOrder = -100;
-            }
+            var card = FramedPanel(canvas, "Title artwork", 900, 188, 0, 174);
+            card.GetComponent<Image>().color = new Color32(64, 92, 103, 185);
+            card.Find("Panel surface").GetComponent<Image>().color = new Color32(17, 22, 29, 185);
+            LightMark(card, 0, 77, 0.8f, Accent);
             var title = Text(canvas, "LIGHTFOOTED", 72, Color.white, 0, 170, 900, 96);
             title.alignment = TextAlignmentOptions.Center;
             var subtitle = Text(canvas, "Stay in the light or fall off the platform", 22, Accent, 0, 112, 900, 36);
             subtitle.alignment = TextAlignmentOptions.Center;
+            Rule(canvas, 344, 2, 0, 85, Accent);
+            var promptCard = FramedPanel(canvas, "Start prompt artwork", 430, 58, 0, -190);
+            promptCard.GetComponent<Image>().color = new Color32(64, 92, 103, 190);
+            promptCard.Find("Panel surface").GetComponent<Image>().color = new Color32(17, 22, 29, 205);
             var prompt = Text(canvas, "Click or press Enter to play", 26, Color.white, 0, -190, 900, 40);
             prompt.alignment = TextAlignmentOptions.Center;
             var hint = Text(canvas, "A / D  move      Space  jump      Shift  dash", 16, Muted, 0, -250, 900, 28);
@@ -95,12 +98,14 @@ namespace LightPlatformer.UI
 
         public void RenderLevelSelect(IReadOnlyList<LevelEntry> levels)
         {
-            Fill(canvas, Background, "Menu background");
+            ArtBackdrop(canvas, "Menu background");
             var shell = Box(canvas, "Level selection", 880, 520, 0, 0);
             mainContent = shell.gameObject;
+            LightMark(shell, 410, 236, 0.36f, Gold);
             Text(shell, "LIGHTFOOTED", 14, Accent, 0, 242, 864, 24);
             Text(shell, "Stay in the light or fall off the platform", 34, Color.white, 0, 204, 864, 48);
-            var listPanel = Box(shell, "Levels", 336, 326, -264, -32, Panel);
+            Rule(shell, 864, 1, 0, 170, Edge);
+            var listPanel = FramedPanel(shell, "Levels", 336, 326, -264, -32);
             Text(listPanel, "LEVELS", 13, Muted, 0, 139, 296, 24);
             var scrollRoot = Box(listPanel, "Level list", 304, 232, 0, 0);
             var viewport = Fill(scrollRoot, Color.clear, "Viewport");
@@ -118,7 +123,7 @@ namespace LightPlatformer.UI
             scroll.viewport = viewport; scroll.content = content; scroll.horizontal = false;
             scroll.movementType = ScrollRect.MovementType.Clamped; scroll.scrollSensitivity = 24;
 
-            var detail = Box(shell, "Selected level", 512, 326, 176, -32, Panel);
+            var detail = FramedPanel(shell, "Selected level", 512, 326, 176, -32);
             Text(detail, "YOUR NEXT CHALLENGE", 13, Accent, 0, 131, 448, 24);
             levelTitle = Text(detail, "", 32, Color.white, 0, 89, 448, 46);
             levelDescription = Text(detail, "", 18, Muted, 0, 28, 448, 68);
@@ -183,18 +188,9 @@ namespace LightPlatformer.UI
                 levelButtons[i].colors = colors;
             }
         }
-        void OnGUI()
-        {
-            if (controller == null || controller.State != MenuState.Playing) return;
-            int seconds = Mathf.FloorToInt(LevelStats.AttemptSeconds);
-
-            GUI.Box(new Rect(16f, 64f, 150f, 28f),
-                "Time passed: " + (seconds / 60).ToString("00") + ":" +
-                (seconds % 60).ToString("00"));
-        }
         void RenderHud()
         {
-            var bar = Box(canvas, "Gameplay menu", 920, 44, 0, 0);
+            var bar = FramedPanel(canvas, "Gameplay menu", 920, 52, 0, 0);
             bar.anchorMin = bar.anchorMax = new Vector2(0.5f, 1); bar.anchoredPosition = new Vector2(0, -32);
             var scene = LevelCatalog.Describe(SceneManager.GetActiveScene().path);
             Text(bar, scene.Title, 16, Color.white, -330, 0, 240, 36);
@@ -204,6 +200,12 @@ namespace LightPlatformer.UI
             coins.gameObject.AddComponent<CoinCounter>();
             var pause = Button(bar, "Pause  [Esc]", 144, 40, 378, 0, controller.Pause);
             pause.navigation = new Navigation { mode = Navigation.Mode.None };
+            var clock = FramedPanel(canvas, "Time passed", 176, 34, 0, 0);
+            clock.anchorMin = clock.anchorMax = new Vector2(0.5f, 1);
+            clock.anchoredPosition = new Vector2(-372, -84);
+            clockText = Text(clock, "", 15, Accent, 0, 0, 160, 28);
+            clockText.alignment = TextAlignmentOptions.Center;
+            UpdateClock();
 
             var player = GameObject.FindGameObjectWithTag("Player");
             if (player == null) return;
@@ -218,8 +220,8 @@ namespace LightPlatformer.UI
         }
         void RenderScoreboard(LevelScoreboard.Result score)
         {
-            Fill(canvas, new Color(0.035f, 0.05f, 0.065f, 0.93f), "Modal backdrop");
-            var panel = Box(canvas, "Level scoreboard", 800, 500, 0, 0, Panel);
+            ArtBackdrop(canvas, "Modal backdrop", new Color(0.035f, 0.05f, 0.065f, 0.93f));
+            var panel = FramedPanel(canvas, "Level scoreboard", 800, 500, 0, 0);
             mainContent = panel.gameObject;
 
             string path = SceneManager.GetActiveScene().path;
@@ -301,7 +303,7 @@ namespace LightPlatformer.UI
         }
         void RenderPauseOrResult(MenuState state)
         {
-            Fill(canvas, new Color(0.035f, 0.05f, 0.065f, 0.93f), "Modal backdrop");
+            ArtBackdrop(canvas, "Modal backdrop", new Color(0.035f, 0.05f, 0.065f, 0.93f));
 
             bool victory = state == MenuState.Victory;
             bool paused = state == MenuState.Paused;
@@ -322,7 +324,7 @@ namespace LightPlatformer.UI
             actions.Add(("Level select", () => controller.GoToMenu()));
 
             float half = Mathf.Max(0, actions.Count - 3) * 30f;
-            var panel = Box(canvas, "Pause and results", 464, 490 + half * 2f, 0, 0, Panel);
+            var panel = FramedPanel(canvas, "Pause and results", 464, 490 + half * 2f, 0, 0);
             mainContent = panel.gameObject;
             Text(panel, "LIGHTFOOTED", 13, Accent, 0, half + 207, 400, 24);
             Text(panel, paused ? "Take a breath" : victory ? "Level complete" : "Try again", 34, Color.white, 0, half + 158, 400, 50);
@@ -339,7 +341,8 @@ namespace LightPlatformer.UI
 
         void RenderLoading()
         {
-            Fill(canvas, Background, "Loading background");
+            ArtBackdrop(canvas, "Loading background");
+            LightMark(canvas, 0, 102, 1f, Accent);
             Text(canvas, "Finding the light...", 32, Color.white, 0, 22, 600, 52);
             Text(canvas, "Opening your level", 16, Muted, 0, -24, 600, 32);
         }
@@ -355,8 +358,8 @@ namespace LightPlatformer.UI
             }
             focusBeforeControls = EventSystem.current?.currentSelectedGameObject?.GetComponent<Button>();
             mainContent.SetActive(false);
-            var overlay = Fill(canvas, Background, "Controls screen"); controls = overlay.gameObject;
-            var panel = Box(overlay, "Controls", 620, 570, 0, 0, Panel);
+            var overlay = ArtBackdrop(canvas, "Controls screen"); controls = overlay.gameObject;
+            var panel = FramedPanel(overlay, "Controls", 620, 570, 0, 0);
             Text(panel, "A little light goes a long way", 28, Color.white, 0, 233, 560, 56);
             Text(panel, "CONTROLS", 13, Accent, 0, 180, 560, 24);
 
@@ -393,6 +396,7 @@ namespace LightPlatformer.UI
 
         void Update()
         {
+            UpdateClock();
             if (controller == null || controller.State != MenuState.LevelSelect) return;
             if (TitleScreen.Showing && (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter) || Input.GetMouseButtonDown(0))) { StartFromTitle(); return; }
             if (Input.inputString.Length == 0) return;
@@ -403,6 +407,53 @@ namespace LightPlatformer.UI
             LevelUnlocks.UnlockAll();
             Render(controller);
             if (errorText != null) { errorText.color = Accent; errorText.text = "All levels unlocked"; }
+        }
+
+        void UpdateClock()
+        {
+            if (clockText == null) return;
+            int seconds = Mathf.FloorToInt(LevelStats.AttemptSeconds);
+            if (seconds == lastClockSeconds) return;
+            lastClockSeconds = seconds;
+            clockText.text = "TIME  " + (seconds / 60).ToString("00") + ":" + (seconds % 60).ToString("00");
+        }
+
+        static RectTransform ArtBackdrop(Transform parent, string name, Color? color = null)
+        {
+            var backdrop = Fill(parent, color ?? Background, name);
+            Rule(backdrop, 700, 2, -260, 206, new Color32(165, 234, 203, 18), -29);
+            Rule(backdrop, 760, 2, 290, -206, new Color32(165, 234, 203, 18), -29);
+            Rule(backdrop, 790, 1, 0, -282, new Color32(165, 234, 203, 45));
+            LightMark(backdrop, -420, 0, 0.55f, new Color32(165, 234, 203, 65));
+            LightMark(backdrop, 425, -218, 0.85f, new Color32(248, 212, 145, 40));
+            return backdrop;
+        }
+
+        static RectTransform FramedPanel(Transform parent, string name, float width, float height, float x, float y)
+        {
+            var panel = Box(parent, name, width, height, x, y, Edge);
+            var surface = Fill(panel, Panel, "Panel surface");
+            surface.offsetMin = new Vector2(2, 2);
+            surface.offsetMax = new Vector2(-2, -2);
+            Rule(panel, 68, 3, -width / 2 + 44, height / 2 - 2, Accent);
+            Rule(panel, 26, 2, width / 2 - 18, -height / 2 + 2, Gold);
+            return panel;
+        }
+
+        static void LightMark(Transform parent, float x, float y, float scale, Color color)
+        {
+            var mark = Box(parent, "Light artwork", 48, 48, x, y);
+            mark.localScale = Vector3.one * scale;
+            Rule(mark, 38, 2, 0, 0, color);
+            Rule(mark, 38, 2, 0, 0, color, 90);
+            Rule(mark, 18, 18, 0, 0, color, 45);
+            Rule(mark, 8, 8, 0, 0, Color.white, 45);
+        }
+
+        static void Rule(Transform parent, float width, float height, float x, float y, Color color, float angle = 0)
+        {
+            var line = Box(parent, "Light artwork", width, height, x, y, color);
+            line.localRotation = Quaternion.Euler(0, 0, angle);
         }
 
         void FocusFirst()
@@ -426,7 +477,7 @@ namespace LightPlatformer.UI
         {
             var rect = new GameObject(name, typeof(RectTransform)).GetComponent<RectTransform>();
             rect.SetParent(parent, false); rect.sizeDelta = new Vector2(width, height); rect.anchoredPosition = new Vector2(x, y);
-            if (color.HasValue) { var image = rect.gameObject.AddComponent<Image>(); image.color = color.Value; }
+            if (color.HasValue) { var image = rect.gameObject.AddComponent<Image>(); image.color = color.Value; image.raycastTarget = false; }
             return rect;
         }
 
@@ -452,6 +503,8 @@ namespace LightPlatformer.UI
             var rect = Box(parent, label, width, height, x, y, Color.white);
             var button = rect.gameObject.AddComponent<Button>();
             button.targetGraphic = rect.GetComponent<Image>();
+            button.targetGraphic.raycastTarget = true;
+            Rule(rect, 3, height - 12, -width / 2 + 7, 0, primary ? Background : Accent);
             var colors = button.colors;
             colors.normalColor = primary ? Accent : new Color32(43, 54, 67, 255);
             colors.highlightedColor = primary ? new Color32(193, 249, 224, 255) : new Color32(65, 85, 101, 255);
