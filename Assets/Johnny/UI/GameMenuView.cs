@@ -84,8 +84,6 @@ namespace LightPlatformer.UI
             promptCard.Find("Panel surface").GetComponent<Image>().color = new Color32(17, 22, 29, 205);
             var prompt = Text(canvas, "Click or press Enter to play", 26, Color.white, 0, -190, 900, 40);
             prompt.alignment = TextAlignmentOptions.Center;
-            var hint = Text(canvas, "A / D  move      Space  jump      Shift  dash", 16, Muted, 0, -250, 900, 28);
-            hint.alignment = TextAlignmentOptions.Center;
         }
 
         void StartFromTitle()
