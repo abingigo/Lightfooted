@@ -71,6 +71,7 @@ public class TutorialPrompts : MonoBehaviour
         [System.NonSerialized] public float sinceDone;
         [System.NonSerialized] public float hide;
         [System.NonSerialized] public bool gone;
+        [System.NonSerialized] public bool leaving;
     }
 
     [SerializeField] Transform player;
@@ -165,11 +166,12 @@ public class TutorialPrompts : MonoBehaviour
 
             bool current = x >= prompt.startX && x < prompt.endX;
 
-            // The next prompt takes over at once, so two never share the screen.
+            // Another prompt has taken over: this one fades out (with its line) instead of vanishing.
             if (prompt.reached && !current && anyCurrent)
             {
-                prompt.gone = true;
-                prompt.text.enabled = false;
+                prompt.done = true;
+                prompt.leaving = true;
+                Apply(prompt);
                 continue;
             }
 
@@ -215,7 +217,7 @@ public class TutorialPrompts : MonoBehaviour
 
         if (prompt.done) prompt.sinceDone += Time.deltaTime;
         // A prompt with no keys is done once the player is through its stretch, so it goes straight away.
-        float hideAfter = prompt.keys == Keys.None ? 0f : hideAfterSeconds;
+        float hideAfter = prompt.keys == Keys.None || prompt.leaving ? 0f : hideAfterSeconds;
         if (prompt.done && prompt.sinceDone >= hideAfter) prompt.hide = Mathf.MoveTowards(prompt.hide, 1f, fadeStep);
 
         if (prompt.hide >= 1f)

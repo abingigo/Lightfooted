@@ -2900,7 +2900,7 @@ MonoBehaviour:
     ghostSteps: []
     hidePath: 0
   - text: {fileID: 900100021}
-    keys: 2
+    keys: 4
     startX: -5
     endX: 5
     ghostStart: {x: -4.4, y: 0.8}
