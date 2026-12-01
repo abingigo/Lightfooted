@@ -17,7 +17,7 @@ public class PlayerShadow : MonoBehaviour
 
     void LateUpdate()
     {
-        if ((!player.isDashing && player.IsGrounded) || Time.timeScale == 0f)
+        if (!player.isDashing || Time.timeScale == 0f)
 
         {
             nextShadow = 0f;
@@ -62,7 +62,7 @@ public class PlayerShadow : MonoBehaviour
         {
             color.a = 0.4f * (1f - time / shadowTime);
 
-            
+
             shadowSprite.color = color;
             yield return null;
         }

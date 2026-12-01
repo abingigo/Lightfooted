@@ -4,8 +4,15 @@ using UnityEngine.UI;
 
 public class VictoryConfetti : MonoBehaviour
 {
-    void Start()
-    {
+        void Start()
+            {
+            AudioSource wowAudio = gameObject.AddComponent<AudioSource>();
+            wowAudio.playOnAwake = false;
+            wowAudio.volume = 0.4f;
+            AudioClip wowSound = Resources.Load<AudioClip>("anime-wow-sound-effect");
+            Debug.Log("WOW sound loaded: " + (wowSound != null));
+            wowAudio.PlayOneShot(wowSound);
+
         Canvas.ForceUpdateCanvases();
         RectTransform panel = GetComponent<RectTransform>();
         for (int i = 0; i < 60; i++)

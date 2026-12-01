@@ -10,6 +10,8 @@ public class Checkpoint : MonoBehaviour
     [Tooltip("Glow colour while this is the active checkpoint.")]
     [SerializeField] Color activeColor = new Color(0.45f, 1f, 0.6f, 1f);
     [SerializeField] Sprite flagdown;
+    [SerializeField] AudioClip checkpointSound;
+    AudioSource checkpointAudio;
     Sprite flagup;
     SpriteRenderer flagRenderer;
     Collider2D trigger;
@@ -25,6 +27,8 @@ public class Checkpoint : MonoBehaviour
 
     void Awake()
     {
+        checkpointAudio = GetComponent<AudioSource>();
+        
         trigger = GetComponent<Collider2D>();
         flagRenderer = GetComponent<SpriteRenderer>();
         flagup = flagRenderer.sprite;
@@ -75,6 +79,14 @@ public class Checkpoint : MonoBehaviour
         if (body == null || !body.CompareTag("Player")) return;
         if (game == null || used.Contains(transform.position)) return;
         used.Add(transform.position);
-        if (!game.ReportCheckpoint(transform.position)) used.Remove(transform.position);
+        if (!game.ReportCheckpoint(transform.position))
+            {
+               
+                used.Remove(transform.position);
+            }
+            else
+            {
+                checkpointAudio.PlayOneShot(checkpointSound);
+            }
     }
 }
