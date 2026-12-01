@@ -23,6 +23,9 @@ public class GameMenuTests
         yield return SceneManager.LoadSceneAsync(MenuScene);
         yield return null;
         Assert.That(Menu.State, Is.EqualTo(MenuState.LevelSelect));
+        // The runtime now opens on the title screen; menu tests start after its prompt.
+        Menu.GetComponent<GameMenuView>().SendMessage("StartFromTitle");
+        yield return null;
     }
 
     Button FindButton(string text) => Object.FindObjectsByType<Button>(FindObjectsSortMode.None)
@@ -116,6 +119,29 @@ public class GameMenuTests
         FindButton("Resume game").onClick.Invoke(); yield return null;
         Assert.That(EventSystem.current.currentSelectedGameObject, Is.Null);
         Assert.That(Menu.State, Is.EqualTo(MenuState.Playing));
+    }
+
+    [UnityTest]
+    public IEnumerator DecorativeArtLeavesMenuInputAndHudClockUsable()
+    {
+        var artwork = Menu.GetComponentsInChildren<Image>()
+            .Where(image => image.gameObject.name == "Light artwork").ToArray();
+        Assert.That(artwork.Length, Is.GreaterThan(0));
+        Assert.That(artwork.All(image => !image.raycastTarget), Is.True);
+        Assert.That(FindButton("Play Tutorial").targetGraphic.raycastTarget, Is.True);
+
+        FindButton("Controls").onClick.Invoke();
+        yield return null;
+        Assert.That(FindButton("Back").targetGraphic.raycastTarget, Is.True);
+        FindButton("Back").onClick.Invoke();
+
+        Menu.LoadLevel(Tutorial);
+        yield return WaitForLevel();
+        var clock = Menu.GetComponentsInChildren<TMP_Text>()
+            .Single(text => text.text.StartsWith("TIME  "));
+        Assert.That(clock.text, Does.Match(@"^TIME  [0-9]{2}:[0-9]{2}$"));
+        Assert.That(clock.isTextOverflowing, Is.False);
+        Assert.That(clock.raycastTarget, Is.False);
     }
 
     [UnityTest]
